@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kavach-v23';
+const CACHE_NAME = 'kavach-v24';
 const ASSETS = [
   '/',
   '/index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   '/app.js',
   '/i18n.js',
   '/idb.js',
+  '/map-renderer.js',
   '/offline-router.js',
   '/photo-utils.js',
   '/offline-tools.js',

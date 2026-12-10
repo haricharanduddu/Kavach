@@ -1,9 +1,9 @@
-# AegisRelief
+# Kavach (AegisRelief)
 
-**Offline-First All-Hazards Emergency Response, Place-Intelligence & Supply Chain Logistics Swarm**  
-Prepared for **Google Cloud Run (`asia-south1`)** with Node.js (LTS), Express, `@google/genai`, Zod, Helmet, CORS, Rate Limiting, Firestore / Single-Instance Demo Mode, and Vitest + axe-core.
+**Offline-First Guided Disaster Safety, Safe-Route & Supply Chain Logistics Swarm**  
+Prepared for **Google Cloud Run (`asia-south1`)** and **Vercel + Supabase** with Node.js (LTS), Express, `@google/genai`, Zod, Helmet, CORS, Rate Limiting, and Vitest + `axe-core`.
 
-> **Safety First**: AegisRelief supplements—and never replaces—official `112`, NDMA, IMD, CWC, and state disaster management instructions.
+> **Safety First**: Kavach supplements—and never replaces—official `112`, NDMA, IMD, CWC, and local police instructions.
 
 ---
 
@@ -11,10 +11,11 @@ Prepared for **Google Cloud Run (`asia-south1`)** with Node.js (LTS), Express, `
 
 ```mermaid
 flowchart LR
-  PWA["Offline-First PWA (HTML5/CSS3/JS + SW + i18n)"] -->|"HTTPS / JSON + Offline Queue"| API["Express API (Helmet, CORS, Rate Limit, Zod)"]
+  PWA["Offline-First Guided PWA (HTML5/CSS3/JS + SW + IndexedDB + i18n)"] -->|"HTTPS / JSON + Idempotent Sync"| API["Express API (Helmet, CORS, Rate Limit, Zod)"]
   API --> Triage["Deterministic Triage Engine (P1-P4)"]
+  API --> Router["Dijkstra Safe-Route Engine (Blocked Edge Removal)"]
   API --> Feeds["Official Feed Adapters (Open-Meteo, IMD, CWC, SACHET CAP, NCS/INCOIS)"]
-  API --> Store["StateStore (Firestore Multi-Instance OR Single-Instance Demo Mode)"]
+  API --> Store["StateStore (Supabase / Firestore / Single-Instance Demo)"]
   API --> Swarm["4-Agent Gemini Swarm (@google/genai + Circuit Breaker)"]
   Swarm -->|"Fallback when offline/open"| Triage
   Store --> Audit["Immutable Audit Log"]
@@ -35,18 +36,14 @@ $$\text{Score} = \min(100,\; \text{MedicalUrgency} + \text{TrappedStatus} + \tex
 | **VulnerableGroupBonus** | `+7` per unique group (`infant`, `elderly`, `pregnant`, `disabled`, `unaccompanied_minor`), capped at `20` |
 | **IMDSeverityBonus** | `GREEN`: 0, `YELLOW`: 5, `ORANGE`: 10, `RED`: 15 |
 
-**Priority Tiers:**
-- **P1 (CRITICAL)**: `score >= 70`
-- **P2 (HIGH)**: `45 <= score < 70`
-- **P3 (MODERATE)**: `25 <= score < 45`
-- **P4 (LOW)**: `score < 25`
+**Priority Tiers:** `P1 (CRITICAL)` `>= 70` | `P2 (HIGH)` `45–69` | `P3 (MODERATE)` `25–44` | `P4 (LOW)` `< 25`.
 
 ---
 
-## Persistence Modes & Cloud Run Statelessness
+## Safe-Route & Vehicle Dispatch Logic
 
-- **Single-Instance Demo Mode (`DEMO_MODE=true`)**: Uses in-memory state + JSON seed (`backend/store/stateStore.js`). Cloud Run containers are stateless; in-memory state resets on scale-to-zero or across multiple instances.
-- **Production Multi-Instance Mode (`DEMO_MODE=false`, `FIRESTORE_ENABLED=true`)**: Persists reports and immutable audit logs in **Google Cloud Firestore**.
+- **Dijkstra Safe-Route (`backend/services/router.js` + `frontend/offline-router.js`)**: Edge cost = `lengthMeters + riskPenalty` (low elevation under Orange/Red alerts + age-decayed nearby hazard reports). Edges near active `blocked_road`, severe `flood`, or `collapse` reports are removed.
+- **Nearest Vehicle by Safe Route (`POST /api/vehicles/assign`)**: Evaluates available vehicles using the computed safe-route distance rather than straight-line distance. Demo vehicles are explicitly labeled `Demo / Simulation`.
 
 ---
 
@@ -58,21 +55,16 @@ npm test
 npm start
 ```
 
-Open `http://localhost:8080` and click **"Hyderabad Flash Flood (60s Demo)"** to run the 60-second end-to-end simulation.
+Runs **5 Vitest suites (23 tests)** covering unit logic, E2E flows (mocked Gemini), safe-route/photo/vehicle APIs, authentication/privacy, and `axe-core` accessibility.
 
 ---
 
-## Google Cloud Run Deployment (`asia-south1`)
+## Google Cloud Run (`asia-south1`) & Vercel Deployment
 
-1. Store your Gemini API key in **Google Secret Manager** (never hardcode keys):
+1. **Supabase**: Run `supabase/schema.sql` in your Supabase SQL Editor and set `SUPABASE_URL` / `SUPABASE_KEY`.
+2. **Cloud Run (`asia-south1`)**:
    ```bash
-   gcloud secrets create GEMINI_API_KEY --replication-policy="automatic"
-   echo -n "YOUR_GEMINI_API_KEY" | gcloud secrets versions add GEMINI_API_KEY --data-file=-
-   ```
-
-2. Build and deploy to Cloud Run (`asia-south1`):
-   ```bash
-   gcloud run deploy aegisrelief \
+   gcloud run deploy kavach \
      --source . \
      --region asia-south1 \
      --platform managed \
@@ -81,3 +73,4 @@ Open `http://localhost:8080` and click **"Hyderabad Flash Flood (60s Demo)"** to
      --set-env-vars "DEMO_MODE=false,FIRESTORE_ENABLED=true,GEMINI_MODEL=gemini-2.5-flash,GEMINI_RPM_CAP=30" \
      --set-secrets "GEMINI_API_KEY=GEMINI_API_KEY:latest"
    ```
+3. **Vercel**: Configured via `vercel.json` and `api/index.js`.
