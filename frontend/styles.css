@@ -841,3 +841,22 @@ input[type="checkbox"] {
   align-items: center;
 }
 .flashlight-overlay[hidden] { display: none; }
+
+/* CLEAN AUTH-ONLY LOGIN PAGE */
+body.auth-only-mode .header-actions,
+body.auth-only-mode .header-utility-bar,
+body.auth-only-mode .live-pill,
+body.auth-only-mode #step-tracker,
+body.auth-only-mode #ask-ai-fab,
+body.auth-only-mode #ai-chat-panel {
+  display: none !important;
+}
+
+body.auth-only-mode .header-shell {
+  justify-content: center;
+}
+
+body.auth-only-mode #screen-account {
+  max-width: 480px;
+  margin: 1.5rem auto;
+}

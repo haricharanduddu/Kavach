@@ -144,6 +144,9 @@ function navigateTo(screenId, pushHash = true) {
     sec.hidden = sec.id !== `screen-${target}`;
   });
 
+  const isLoggedIn = Boolean(state.authToken && state.authUser);
+  document.body.classList.toggle('auth-only-mode', target === 'account' && !isLoggedIn);
+
   renderStepTracker();
   updateContextLine();
 
