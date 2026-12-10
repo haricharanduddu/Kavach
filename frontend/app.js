@@ -1217,6 +1217,16 @@ function setupEvents() {
   );
 
   // Account registration, login & logout
+  document.getElementById('show-register-btn')?.addEventListener('click', () => {
+    document.getElementById('login-form').hidden = true;
+    document.getElementById('register-form').hidden = false;
+  });
+
+  document.getElementById('show-login-btn')?.addEventListener('click', () => {
+    document.getElementById('register-form').hidden = true;
+    document.getElementById('login-form').hidden = false;
+  });
+
   document.getElementById('register-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const statusEl = document.getElementById('reg-status');
