@@ -1,6 +1,16 @@
 -- Kavach Supabase Schema (PostgreSQL)
 -- Run this in your Supabase Dashboard -> SQL Editor
 
+create table if not exists public.users (
+  id text primary key,
+  full_name text not null,
+  email text unique not null,
+  phone text unique not null,
+  password_hash text not null,
+  dpdp_consent boolean not null default true,
+  created_at timestamptz default now()
+);
+
 create table if not exists public.reports (
   id text primary key,
   region_id text not null,
@@ -10,6 +20,8 @@ create table if not exists public.reports (
   description text,
   lat double precision,
   lon double precision,
+  photos jsonb default '[]'::jsonb,
+  posted_by_name text,
   triage_priority text,
   triage_score integer,
   corroborations integer default 1,
@@ -75,6 +87,7 @@ create table if not exists public.audit_log (
 );
 
 -- Enable RLS & allow publishable key access for emergency MVP
+alter table public.users enable row level security;
 alter table public.reports enable row level security;
 alter table public.supply_requests enable row level security;
 alter table public.inventory enable row level security;
@@ -82,6 +95,7 @@ alter table public.vehicles enable row level security;
 alter table public.family_status enable row level security;
 alter table public.audit_log enable row level security;
 
+create policy "kavach_public_rw_users" on public.users for all using (true) with check (true);
 create policy "kavach_public_rw_reports" on public.reports for all using (true) with check (true);
 create policy "kavach_public_rw_supply" on public.supply_requests for all using (true) with check (true);
 create policy "kavach_public_rw_inventory" on public.inventory for all using (true) with check (true);

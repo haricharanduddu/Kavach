@@ -19,6 +19,7 @@ import {
 import { getRegionOfficialFeeds, parseSachetCapAlert } from '../services/officialFeeds.js';
 import { reportInputSchema, sanitizeUntrustedText, validateReportConsent } from '../services/security.js';
 import { computeSafeRoute, getRegionRoadGraph } from '../services/router.js';
+import { registerSchema, loginSchema, verifyAuthToken } from '../services/auth.js';
 import { stateStore } from '../store/stateStore.js';
 import { geminiSwarm } from '../services/geminiSwarm.js';
 
@@ -100,8 +101,47 @@ export function createApiRouter({ store = stateStore, swarm = geminiSwarm } = {}
     });
   });
 
-  router.get('/reports', (req, res) => {
+  function getOptionalUser(req) {
+    const auth = req.header('authorization') || '';
+    const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    const payload = verifyAuthToken(token);
+    if (!payload) return null;
+    return store.getUserById(payload.sub) || { id: payload.sub, fullName: payload.name || 'Community member' };
+  }
+
+  router.post('/auth/register', writeLimiter, async (req, res) => {
+    const parsed = registerSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid registration details' });
+    }
+    const result = await store.registerUser(parsed.data);
+    if (!result.ok) {
+      return res.status(result.status || 400).json({ error: result.error });
+    }
+    return res.status(201).json({ user: result.user, token: result.token });
+  });
+
+  router.post('/auth/login', writeLimiter, async (req, res) => {
+    const parsed = loginSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid login details' });
+    }
+    const result = await store.loginUser(parsed.data);
+    if (!result.ok) {
+      return res.status(result.status || 401).json({ error: result.error });
+    }
+    return res.json({ user: result.user, token: result.token });
+  });
+
+  router.get('/auth/me', (req, res) => {
+    const user = getOptionalUser(req);
+    if (!user) return res.status(401).json({ error: 'Not signed in' });
+    return res.json({ user });
+  });
+
+  router.get('/reports', async (req, res) => {
     const regionId = req.query.regionId ? String(req.query.regionId) : undefined;
+    await store.hydrateReportsFromSupabase(regionId);
     res.json({ reports: store.listReports(regionId) });
   });
 
@@ -336,7 +376,12 @@ export function createApiRouter({ store = stateStore, swarm = geminiSwarm } = {}
       note: sanitizeUntrustedText(parsed.data.note, 400)
     };
     const imdSeverity = store.demoScenarioActive ? 'RED' : 'ORANGE';
-    const result = store.submitPhotoReport(cleanPayload, { imdSeverity, actorRole: 'citizen_photo' });
+    const user = getOptionalUser(req);
+    const result = store.submitPhotoReport(cleanPayload, {
+      imdSeverity,
+      actorRole: user ? 'account_photo' : 'citizen_photo',
+      user
+    });
     return res.status(201).json(result);
   });
 

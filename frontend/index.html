@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <title>Kavach — Guided Disaster Safety &amp; Safe Route Helper</title>
   <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="stylesheet" href="/styles.css?v=13" />
+  <link rel="stylesheet" href="/styles.css?v=14" />
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -54,6 +54,10 @@
         <button type="button" id="nav-more-btn" class="btn-ghost" data-goto="more">
           <span aria-hidden="true">⚙️</span>
           <span data-i18n="moreBtn">More</span>
+        </button>
+        <button type="button" id="nav-account-btn" class="btn-ghost" data-goto="account">
+          <span aria-hidden="true">👤</span>
+          <span id="nav-account-label">Account</span>
         </button>
       </nav>
     </div>
@@ -313,6 +317,10 @@
           <p id="photo-status" class="status-msg" role="status" aria-live="polite"></p>
         </form>
       </div>
+      <div id="share-community-feed" class="open-block">
+        <h2>Photos shared by nearby accounts</h2>
+        <div id="share-community-list">No photos shared yet in this area.</div>
+      </div>
       <div class="screen-footer">
         <button type="button" class="btn-secondary" data-goto="supplies" data-i18n="backBtn">Back</button>
         <button type="button" class="btn-primary-lg" data-goto="recover" data-i18n="nextBtn">Next</button>
@@ -467,6 +475,54 @@
         <div id="firstaid-detail"></div>
       </div>
     </section>
+
+    <!-- ACCOUNT: CREATE ACCOUNT & LOGIN (#account) -->
+    <section id="screen-account" class="journey-screen" hidden aria-labelledby="heading-account">
+      <h1 id="heading-account" tabindex="-1">Your Kavach account</h1>
+      <p class="hero-lead">Create an account or log in so your surroundings photos sync across devices. Your email and phone stay private.</p>
+
+      <div id="account-signed-in" class="side-panel" hidden>
+        <h2>Signed in</h2>
+        <p id="account-profile-info"></p>
+        <button type="button" id="logout-btn" class="btn-secondary">Log out</button>
+      </div>
+
+      <div id="account-forms" class="two-col">
+        <form id="register-form" class="side-panel form-stack">
+          <h2>Create account</h2>
+          <label for="reg-name">Full name (required)</label>
+          <input id="reg-name" type="text" required minlength="2" maxlength="80" placeholder="e.g. Hari Charan" />
+
+          <label for="reg-phone">Phone number (required)</label>
+          <input id="reg-phone" type="tel" required minlength="10" maxlength="15" placeholder="e.g. 9876543210" />
+
+          <label for="reg-email">Email address (required)</label>
+          <input id="reg-email" type="email" required maxlength="120" placeholder="you@example.com" />
+
+          <label for="reg-password">Password (minimum 8 characters)</label>
+          <input id="reg-password" type="password" required minlength="8" maxlength="100" />
+
+          <label class="checkbox-label">
+            <input type="checkbox" id="reg-consent" required />
+            I agree to store my account securely for emergency updates (phone and email are never shown publicly).
+          </label>
+          <button type="submit" class="btn-primary-lg">Create account</button>
+          <p id="reg-status" class="status-msg" role="status" aria-live="polite"></p>
+        </form>
+
+        <form id="login-form" class="side-panel form-stack">
+          <h2>Log in</h2>
+          <label for="login-identifier">Email or phone number</label>
+          <input id="login-identifier" type="text" required placeholder="you@example.com or 9876543210" />
+
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" required />
+
+          <button type="submit" class="btn-primary-lg">Log in</button>
+          <p id="login-status" class="status-msg" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
   </main>
 
   <!-- FLOATING ASK AI BUTTON & PERSISTENT CHAT DRAWER -->
@@ -508,6 +564,6 @@
     <button type="button" id="close-flashlight-btn" class="btn-danger-lg">Close Flashlight</button>
   </div>
 
-  <script type="module" src="/app.js?v=13"></script>
+  <script type="module" src="/app.js?v=14"></script>
 </body>
 </html>

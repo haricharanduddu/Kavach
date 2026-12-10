@@ -46,7 +46,9 @@ const state = {
   mapZoom: 1,
   mapPanX: 0,
   mapPanY: 0,
-  listView: false
+  listView: false,
+  authToken: null,
+  authUser: null
 };
 
 function escapeHtml(str) {
@@ -125,7 +127,7 @@ function syncStartScreenUi() {
 }
 
 function navigateTo(screenId, pushHash = true) {
-  const valid = ['start', 'ready', 'act', 'safety', 'supplies', 'share', 'recover', 'map', 'more'];
+  const valid = ['start', 'ready', 'act', 'safety', 'supplies', 'share', 'recover', 'map', 'more', 'account'];
   const target = valid.includes(screenId) ? screenId : 'start';
 
   // Mark previous journey step as completed when moving forward
@@ -156,8 +158,10 @@ function navigateTo(screenId, pushHash = true) {
   }
   if (target === 'safety' || target === 'map') refreshRouteAndMap();
   if (target === 'supplies') loadSuppliesScreen();
+  if (target === 'share') loadShareCommunityFeed();
   if (target === 'recover') loadRecoverScreen();
   if (target === 'more') loadCoordinatorPanel();
+  if (target === 'account') renderAccountScreen();
 }
 
 async function fetchJsonWithCache(url, cacheKey) {
@@ -552,7 +556,7 @@ function renderMapScreen() {
         (r) => `
       <div class="info-card">
         <p><strong>${escapeHtml(r.category || r.hazardType)}</strong> — ${escapeHtml(r.description)}</p>
-        <p>Confirmations: ${escapeHtml(r.confirmations || r.corroborations || 1)} • <em>Reported by a citizen, not verified</em></p>
+        <p>Posted by: <strong>${escapeHtml(r.postedByName || 'Community member')}</strong> • Confirmations: ${escapeHtml(r.confirmations || r.corroborations || 1)} • <em>Reported by a citizen, not verified</em></p>
         ${r.photos?.length ? `<div class="photo-grid">${r.photos.map((p) => `<img src="${escapeHtml(p.dataUrl)}" alt="Citizen hazard photo" class="photo-thumb" />`).join('')}</div>` : ''}
         <div class="inline-actions">
           <button type="button" class="btn-small confirm-rep-btn" data-id="${escapeHtml(r.id)}">I see this too</button>
@@ -731,14 +735,56 @@ function renderChat() {
   box.scrollTop = box.scrollHeight;
 }
 
+function renderAccountScreen() {
+  const labelEl = document.getElementById('nav-account-label');
+  const signedInBox = document.getElementById('account-signed-in');
+  const formsBox = document.getElementById('account-forms');
+  const infoEl = document.getElementById('account-profile-info');
+
+  if (state.authUser) {
+    if (labelEl) labelEl.textContent = state.authUser.fullName.split(' ')[0];
+    if (signedInBox) signedInBox.hidden = false;
+    if (formsBox) formsBox.hidden = true;
+    if (infoEl) {
+      infoEl.textContent = `${state.authUser.fullName} • Email: ${state.authUser.emailMasked} • Phone: ${state.authUser.phoneMasked}`;
+    }
+  } else {
+    if (labelEl) labelEl.textContent = 'Account';
+    if (signedInBox) signedInBox.hidden = true;
+    if (formsBox) formsBox.hidden = false;
+  }
+}
+
+async function loadShareCommunityFeed() {
+  await loadRegionData();
+  const listEl = document.getElementById('share-community-list');
+  if (!listEl) return;
+  if (!state.reports.length) {
+    listEl.textContent = 'No photos shared yet in this area.';
+    return;
+  }
+  listEl.innerHTML = state.reports
+    .map(
+      (r) => `
+    <div class="open-block">
+      <p><strong>${escapeHtml(r.category || r.hazardType)}</strong> — ${escapeHtml(r.description)}</p>
+      <p>Shared by <strong>${escapeHtml(r.postedByName || 'Community member')}</strong> • Confirmations: ${escapeHtml(r.confirmations || r.corroborations || 1)} • <em>Reported by a citizen, not verified</em></p>
+      ${r.photos?.length ? `<div class="photo-grid">${r.photos.map((p) => `<img src="${escapeHtml(p.dataUrl)}" alt="Shared surroundings photo" class="photo-thumb" />`).join('')}</div>` : ''}
+    </div>`
+    )
+    .join('');
+}
+
 async function syncOfflineQueues() {
   if (!navigator.onLine) return;
   const photoQueue = await idbGetAll('photoQueue');
   for (const item of photoQueue) {
     try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (state.authToken) headers.Authorization = `Bearer ${state.authToken}`;
       const res = await fetch('/api/reports/photos', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(item)
       });
       if (res.ok) await idbDelete('photoQueue', item.idempotencyKey);
@@ -1040,9 +1086,11 @@ function setupEvents() {
       return;
     }
 
+    const headers = { 'Content-Type': 'application/json' };
+    if (state.authToken) headers.Authorization = `Bearer ${state.authToken}`;
     const res = await fetch('/api/reports/photos', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(payload)
     });
     const data = await res.json();
@@ -1050,10 +1098,10 @@ function setupEvents() {
       statusEl.textContent = data.error || 'Could not send photo report.';
       return;
     }
-    statusEl.textContent = 'Photo report shared (Reported by a citizen, not verified). Safe route updated.';
+    statusEl.textContent = 'Photo report shared with community & server (Reported by a citizen, not verified). Safe route updated.';
     state.pendingPhotos = [];
     document.getElementById('photo-preview-list').innerHTML = '';
-    await loadRegionData();
+    await loadShareCommunityFeed();
     await refreshRouteAndMap();
   });
 
@@ -1168,6 +1216,63 @@ function setupEvents() {
     triggerMorseSOS(document.getElementById('morse-status'), flashOverlay)
   );
 
+  // Account registration, login & logout
+  document.getElementById('register-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const statusEl = document.getElementById('reg-status');
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fullName: document.getElementById('reg-name').value,
+        phone: document.getElementById('reg-phone').value,
+        email: document.getElementById('reg-email').value,
+        password: document.getElementById('reg-password').value,
+        dpdpConsent: document.getElementById('reg-consent').checked
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      statusEl.textContent = data.error || 'Could not create account.';
+      return;
+    }
+    state.authToken = data.token;
+    state.authUser = data.user;
+    await idbPut('state', { key: 'auth', value: { token: data.token, user: data.user } });
+    statusEl.textContent = 'Account created and signed in.';
+    renderAccountScreen();
+  });
+
+  document.getElementById('login-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const statusEl = document.getElementById('login-status');
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        identifier: document.getElementById('login-identifier').value,
+        password: document.getElementById('login-password').value
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      statusEl.textContent = data.error || 'Could not log in.';
+      return;
+    }
+    state.authToken = data.token;
+    state.authUser = data.user;
+    await idbPut('state', { key: 'auth', value: { token: data.token, user: data.user } });
+    statusEl.textContent = 'Logged in successfully.';
+    renderAccountScreen();
+  });
+
+  document.getElementById('logout-btn')?.addEventListener('click', async () => {
+    state.authToken = null;
+    state.authUser = null;
+    await idbDelete('state', 'auth');
+    renderAccountScreen();
+  });
+
   window.addEventListener('online', () => {
     updateConnectionBanner();
     syncOfflineQueues();
@@ -1191,6 +1296,13 @@ async function boot() {
     state.chatHistory = savedChat.value;
   }
   renderChat();
+
+  const savedAuth = await idbGet('state', 'auth');
+  if (savedAuth?.value?.token && savedAuth?.value?.user) {
+    state.authToken = savedAuth.value.token;
+    state.authUser = savedAuth.value.user;
+  }
+  renderAccountScreen();
 
   initCompass(document.getElementById('compass-output'));
   setupEvents();

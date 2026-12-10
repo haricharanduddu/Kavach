@@ -3,6 +3,7 @@ import { computeDeterministicTriage } from '../services/triage.js';
 import { maskReportForPublic } from '../services/security.js';
 import { computeSafeRoute } from '../services/router.js';
 import { SupabaseRestClient } from '../services/supabaseClient.js';
+import { hashPassword, verifyPassword, signAuthToken, toPublicUser } from '../services/auth.js';
 import { logger } from '../utils/logger.js';
 
 function roundCoord100m(val) {
@@ -135,6 +136,7 @@ export class StateStore {
     this.ttlMs = options.ttlMs ?? 6 * 60 * 60 * 1000; // 6 hours default TTL
 
     this.reports = [];
+    this.users = [];
     this.supplyRequests = [];
     this.dispatches = [];
     this.auditLog = [];
@@ -336,7 +338,135 @@ export class StateStore {
       }));
   }
 
-  submitPhotoReport(input, { imdSeverity = 'ORANGE', actorRole = 'citizen' } = {}) {
+  async registerUser({ fullName, phone, email, password, dpdpConsent }) {
+    const normEmail = email.trim().toLowerCase();
+    const normPhone = phone.replace(/[\s\-]/g, '');
+
+    if (this.supabase?.isConfigured() && !this.users.length) {
+      const { ok, rows } = await this.supabase.select('users', 'select=*&limit=200');
+      if (ok) {
+        for (const row of rows) {
+          if (!this.users.some((u) => u.id === row.id)) {
+            this.users.push({
+              id: row.id,
+              fullName: row.full_name,
+              email: row.email,
+              phone: row.phone,
+              passwordHash: row.password_hash,
+              dpdpConsent: row.dpdp_consent,
+              createdAt: row.created_at
+            });
+          }
+        }
+      }
+    }
+
+    const exists = this.users.find(
+      (u) => u.email === normEmail || u.phone === normPhone
+    );
+    if (exists) {
+      return { ok: false, status: 409, error: 'An account with this email or phone number already exists.' };
+    }
+
+    const user = {
+      id: `usr-${crypto.randomUUID().slice(0, 8)}`,
+      fullName: fullName.trim(),
+      email: normEmail,
+      phone: normPhone,
+      passwordHash: hashPassword(password),
+      dpdpConsent: Boolean(dpdpConsent),
+      createdAt: new Date().toISOString()
+    };
+    this.users.push(user);
+
+    if (this.supabase?.isConfigured()) {
+      this.supabase.upsert('users', {
+        id: user.id,
+        full_name: user.fullName,
+        email: user.email,
+        phone: user.phone,
+        password_hash: user.passwordHash,
+        dpdp_consent: user.dpdpConsent,
+        created_at: user.createdAt
+      });
+    }
+
+    this.appendAudit('account', 'USER_REGISTERED', { userId: user.id });
+    return { ok: true, user: toPublicUser(user), token: signAuthToken(user) };
+  }
+
+  async loginUser({ identifier, password }) {
+    const norm = identifier.trim().toLowerCase().replace(/[\s\-]/g, '');
+
+    if (this.supabase?.isConfigured()) {
+      const { ok, rows } = await this.supabase.select('users', 'select=*&limit=200');
+      if (ok) {
+        for (const row of rows) {
+          if (!this.users.some((u) => u.id === row.id)) {
+            this.users.push({
+              id: row.id,
+              fullName: row.full_name,
+              email: row.email,
+              phone: row.phone,
+              passwordHash: row.password_hash,
+              dpdpConsent: row.dpdp_consent,
+              createdAt: row.created_at
+            });
+          }
+        }
+      }
+    }
+
+    const user = this.users.find(
+      (u) => u.email === identifier.trim().toLowerCase() || u.phone === norm
+    );
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      return { ok: false, status: 401, error: 'Incorrect email/phone or password.' };
+    }
+
+    this.appendAudit('account', 'USER_LOGGED_IN', { userId: user.id });
+    return { ok: true, user: toPublicUser(user), token: signAuthToken(user) };
+  }
+
+  getUserById(userId) {
+    const u = this.users.find((x) => x.id === userId);
+    return u ? toPublicUser(u) : null;
+  }
+
+  async hydrateReportsFromSupabase(regionId) {
+    if (!this.supabase?.isConfigured()) return;
+    const query = regionId
+      ? `select=*&region_id=eq.${encodeURIComponent(regionId)}&order=created_at.desc&limit=50`
+      : 'select=*&order=created_at.desc&limit=50';
+    const { ok, rows } = await this.supabase.select('reports', query);
+    if (!ok) return;
+    for (const row of rows) {
+      if (this.reports.some((r) => r.id === row.id)) continue;
+      this.reports.push({
+        id: row.id,
+        regionId: row.region_id,
+        hazardType: row.hazard_type,
+        category: row.category || row.hazard_type,
+        severity: row.severity || 2,
+        description: row.description || '',
+        lat: row.lat,
+        lon: row.lon,
+        photos: Array.isArray(row.photos) ? row.photos : [],
+        postedByName: row.posted_by_name || 'Community member',
+        triage: { priority: row.triage_priority || 'P3', score: row.triage_score || 30, label: 'MODERATE' },
+        corroborations: row.corroborations || 1,
+        confirmations: row.corroborations || 1,
+        oldFlags: 0,
+        confidenceScore: row.confidence_score || 0.6,
+        isSimulation: Boolean(row.is_simulation),
+        unverifiedLabel: 'Reported by a citizen, not verified',
+        createdAt: row.created_at,
+        ttlExpiresAt: row.ttl_expires_at || new Date(Date.now() + this.ttlMs).toISOString()
+      });
+    }
+  }
+
+  submitPhotoReport(input, { imdSeverity = 'ORANGE', actorRole = 'citizen', user = null } = {}) {
     this.pruneExpiredReports();
     if (input.idempotencyKey && this.idempotencyCache.has(input.idempotencyKey)) {
       return {
@@ -365,6 +495,7 @@ export class StateStore {
       lat: input.lat,
       lon: input.lon,
       photos: input.photos,
+      postedByName: user ? user.fullName.split(' ')[0] : 'Community member',
       triage,
       corroborations: 1,
       confirmations: 1,
@@ -387,6 +518,27 @@ export class StateStore {
     });
     if (this.firestore) {
       this.firestore.collection('reports').doc(report.id).set(report).catch(() => {});
+    }
+    if (this.supabase?.isConfigured()) {
+      this.supabase.upsert('reports', {
+        id: report.id,
+        region_id: report.regionId,
+        hazard_type: report.hazardType,
+        category: report.category,
+        severity: report.severity,
+        description: report.description,
+        lat: report.lat,
+        lon: report.lon,
+        photos: report.photos,
+        posted_by_name: report.postedByName,
+        triage_priority: report.triage.priority,
+        triage_score: report.triage.score,
+        corroborations: report.corroborations,
+        confidence_score: report.confidenceScore,
+        is_simulation: false,
+        created_at: report.createdAt,
+        ttl_expires_at: report.ttlExpiresAt
+      });
     }
     if (this.supabase?.isConfigured()) {
       this.supabase.upsert('reports', {

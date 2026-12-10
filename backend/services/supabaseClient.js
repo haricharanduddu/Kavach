@@ -41,6 +41,28 @@ export class SupabaseRestClient {
     }
   }
 
+  async select(table, query = 'select=*&limit=50') {
+    if (!this.isConfigured()) return { ok: false, rows: [] };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    try {
+      const res = await this.fetchImpl(`${this.url}/rest/v1/${table}?${query}`, {
+        headers: {
+          apikey: this.key,
+          Authorization: `Bearer ${this.key}`
+        },
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      if (!res.ok) return { ok: false, rows: [] };
+      const rows = await res.json();
+      return { ok: true, rows: Array.isArray(rows) ? rows : [] };
+    } catch {
+      clearTimeout(timer);
+      return { ok: false, rows: [] };
+    }
+  }
+
   async checkHealth() {
     if (!this.isConfigured()) return { configured: false, reachable: false };
     const controller = new AbortController();
