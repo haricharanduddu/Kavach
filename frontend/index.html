@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <title>Kavach — Guided Disaster Safety &amp; Safe Route Helper</title>
   <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="stylesheet" href="/styles.css?v=19" />
+  <link rel="stylesheet" href="/styles.css?v=20" />
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -276,10 +276,13 @@
       </p>
       <div class="two-col">
         <div>
-          <label for="photo-file-input" class="btn-primary-lg file-btn">
-            <span aria-hidden="true">📷</span>
-            <span data-i18n="takePhotoBtn">Take a photo of what you see</span>
-          </label>
+          <div class="inline-actions">
+            <label for="photo-file-input" class="btn-primary-lg file-btn">
+              <span aria-hidden="true">📷</span>
+              <span data-i18n="takePhotoBtn">Take a photo of what you see</span>
+            </label>
+            <button type="button" id="add-more-photo-btn" class="btn-secondary" hidden>+ Add another photo (up to 5)</button>
+          </div>
           <input id="photo-file-input" type="file" accept="image/*" capture="environment" multiple class="sr-only" />
           <div id="photo-preview-list" class="photo-grid" aria-live="polite"></div>
         </div>
@@ -314,6 +317,7 @@
           </label>
 
           <button type="submit" class="btn-primary-lg" data-i18n="sendPhotoBtn">Send photo report</button>
+          <div id="upload-toast" class="upload-toast" hidden role="status" aria-live="polite"></div>
           <p id="photo-status" class="status-msg" role="status" aria-live="polite"></p>
         </form>
       </div>
@@ -572,6 +576,6 @@
     <button type="button" id="close-flashlight-btn" class="btn-danger-lg">Close Flashlight</button>
   </div>
 
-  <script type="module" src="/app.js?v=19"></script>
+  <script type="module" src="/app.js?v=20"></script>
 </body>
 </html>

@@ -1037,19 +1037,43 @@ function setupEvents() {
     document.getElementById('map-action-status').textContent = 'Rescue request sent (Reported by a citizen, not verified). Call 112 in immediate danger.';
   });
 
+  function renderPendingPhotos() {
+    const previewEl = document.getElementById('photo-preview-list');
+    const addMoreBtn = document.getElementById('add-more-photo-btn');
+    if (addMoreBtn) addMoreBtn.hidden = state.pendingPhotos.length === 0 || state.pendingPhotos.length >= 5;
+    previewEl.innerHTML = state.pendingPhotos
+      .map(
+        (p, idx) => `
+      <div class="photo-thumb-wrap">
+        <img src="${escapeHtml(p.dataUrl)}" alt="Compressed preview (${escapeHtml(p.approxKb)} KB)" class="photo-thumb" />
+        <button type="button" class="photo-remove-btn" data-idx="${idx}" aria-label="Remove photo">✕</button>
+      </div>`
+      )
+      .join('');
+    previewEl.querySelectorAll('.photo-remove-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.pendingPhotos.splice(Number(btn.dataset.idx), 1);
+        renderPendingPhotos();
+      });
+    });
+  }
+
+  document.getElementById('add-more-photo-btn')?.addEventListener('click', () => {
+    document.getElementById('photo-file-input').click();
+  });
+
   // Photo compression & reporting
   document.getElementById('photo-file-input').addEventListener('change', async (e) => {
-    const files = [...e.target.files].slice(0, 3);
-    state.pendingPhotos = [];
+    const remaining = Math.max(0, 5 - state.pendingPhotos.length);
+    const files = [...e.target.files].slice(0, remaining);
     for (const f of files) {
       try {
         const compressed = await compressPhotoFile(f);
         state.pendingPhotos.push(compressed);
       } catch {}
     }
-    document.getElementById('photo-preview-list').innerHTML = state.pendingPhotos
-      .map((p) => `<img src="${escapeHtml(p.dataUrl)}" alt="Compressed preview (${escapeHtml(p.approxKb)} KB)" class="photo-thumb" />`)
-      .join('');
+    e.target.value = '';
+    renderPendingPhotos();
   });
 
   document.getElementById('photo-voice-btn').addEventListener('click', () => {
@@ -1063,6 +1087,8 @@ function setupEvents() {
   document.getElementById('photo-report-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const statusEl = document.getElementById('photo-status');
+    const toastEl = document.getElementById('upload-toast');
+    if (toastEl) toastEl.hidden = true;
     if (!state.pendingPhotos.length) {
       statusEl.textContent = 'Please take or choose at least 1 photo first.';
       return;
@@ -1103,9 +1129,15 @@ function setupEvents() {
       statusEl.textContent = data.error || 'Could not send photo report.';
       return;
     }
-    statusEl.textContent = 'Photo report shared with community & server (Reported by a citizen, not verified). Safe route updated.';
+    if (toastEl) {
+      toastEl.textContent = `✓ Uploaded ${payload.photos.length} photo(s)! Shared with nearby users and server.`;
+      toastEl.hidden = false;
+    }
+    statusEl.textContent = '';
     state.pendingPhotos = [];
-    document.getElementById('photo-preview-list').innerHTML = '';
+    document.getElementById('photo-note').value = '';
+    document.getElementById('photo-file-input').value = '';
+    renderPendingPhotos();
     await loadShareCommunityFeed();
     await refreshRouteAndMap();
   });

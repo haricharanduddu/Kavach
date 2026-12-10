@@ -54,7 +54,7 @@ export function createApp(options = {}) {
     })
   );
 
-  app.use(express.json({ limit: '100kb' }));
+  app.use(express.json({ limit: '2mb' }));
 
   app.get('/health', (_req, res) => {
     res.status(200).json({

@@ -331,7 +331,7 @@ export function createApiRouter({ store = stateStore, swarm = geminiSwarm } = {}
     res.json(result);
   });
 
-  router.post('/reports/photos', writeLimiter, (req, res) => {
+  router.post('/reports/photos', writeLimiter, async (req, res) => {
     const photoItemSchema = z.object({
       mimeType: z.enum(['image/jpeg', 'image/png']),
       dataUrl: z
@@ -357,7 +357,7 @@ export function createApiRouter({ store = stateStore, swarm = geminiSwarm } = {}
       note: z.string().max(400).optional().default(''),
       lat: z.coerce.number().min(-90).max(90),
       lon: z.coerce.number().min(-180).max(180),
-      photos: z.array(photoItemSchema).min(1).max(3),
+      photos: z.array(photoItemSchema).min(1).max(5),
       dpdpConsent: z.boolean(),
       idempotencyKey: z.string().max(80).optional(),
       clientTimestamp: z.string().optional()
@@ -377,7 +377,7 @@ export function createApiRouter({ store = stateStore, swarm = geminiSwarm } = {}
     };
     const imdSeverity = store.demoScenarioActive ? 'RED' : 'ORANGE';
     const user = getOptionalUser(req);
-    const result = store.submitPhotoReport(cleanPayload, {
+    const result = await store.submitPhotoReport(cleanPayload, {
       imdSeverity,
       actorRole: user ? 'account_photo' : 'citizen_photo',
       user

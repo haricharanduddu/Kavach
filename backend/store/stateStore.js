@@ -466,7 +466,7 @@ export class StateStore {
     }
   }
 
-  submitPhotoReport(input, { imdSeverity = 'ORANGE', actorRole = 'citizen', user = null } = {}) {
+  async submitPhotoReport(input, { imdSeverity = 'ORANGE', actorRole = 'citizen', user = null } = {}) {
     this.pruneExpiredReports();
     if (input.idempotencyKey && this.idempotencyCache.has(input.idempotencyKey)) {
       return {
@@ -520,7 +520,7 @@ export class StateStore {
       this.firestore.collection('reports').doc(report.id).set(report).catch(() => {});
     }
     if (this.supabase?.isConfigured()) {
-      this.supabase.upsert('reports', {
+      await this.supabase.upsert('reports', {
         id: report.id,
         region_id: report.regionId,
         hazard_type: report.hazardType,
