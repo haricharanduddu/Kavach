@@ -563,6 +563,7 @@ function renderMapScreen() {
         <p><strong>${escapeHtml(r.category || r.hazardType)}</strong> — ${escapeHtml(r.description)}</p>
         <p>Posted by: <strong>${escapeHtml(r.postedByName || 'Community member')}</strong> • Confirmations: ${escapeHtml(r.confirmations || r.corroborations || 1)} • <em>Reported by a citizen, not verified</em></p>
         ${r.photos?.length ? `<div class="photo-grid">${r.photos.map((p) => `<img src="${escapeHtml(p.dataUrl)}" alt="Citizen hazard photo" class="photo-thumb" />`).join('')}</div>` : ''}
+        <p class="photo-location">📍 Location: ${escapeHtml(r.regionId || state.situation.areaName)} (${escapeHtml(r.lat)}, ${escapeHtml(r.lon)})</p>
         <div class="inline-actions">
           <button type="button" class="btn-small confirm-rep-btn" data-id="${escapeHtml(r.id)}">I see this too</button>
           <button type="button" class="btn-small old-rep-btn" data-id="${escapeHtml(r.id)}">This is old</button>
@@ -775,6 +776,7 @@ async function loadShareCommunityFeed() {
       <p><strong>${escapeHtml(r.category || r.hazardType)}</strong> — ${escapeHtml(r.description)}</p>
       <p>Shared by <strong>${escapeHtml(r.postedByName || 'Community member')}</strong> • Confirmations: ${escapeHtml(r.confirmations || r.corroborations || 1)} • <em>Reported by a citizen, not verified</em></p>
       ${r.photos?.length ? `<div class="photo-grid">${r.photos.map((p) => `<img src="${escapeHtml(p.dataUrl)}" alt="Shared surroundings photo" class="photo-thumb" />`).join('')}</div>` : ''}
+      <p class="photo-location">📍 Location: ${escapeHtml(r.regionId || state.situation.areaName)} (${escapeHtml(r.lat)}, ${escapeHtml(r.lon)})</p>
     </div>`
     )
     .join('');
