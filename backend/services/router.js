@@ -17,18 +17,24 @@ export function haversineMeters(lat1, lon1, lat2, lon2) {
   return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
+const graphCache = new Map();
+
 /**
  * Load cached real OSM graph if present, otherwise construct a verified
  * corridor graph strictly from sourced places in REGIONAL_DOSSIERS.
  * Never invents roads or places.
  */
 export function getRegionRoadGraph(regionId) {
+  if (graphCache.has(regionId)) return graphCache.get(regionId);
+
   const osmPath = path.resolve(__dirname, '../data/roadGraphs.json');
   if (fs.existsSync(osmPath)) {
     try {
       const parsed = JSON.parse(fs.readFileSync(osmPath, 'utf8'));
       if (parsed[regionId]?.nodes?.length > 1 && parsed[regionId]?.edges?.length > 0) {
-        return { ...parsed[regionId], graphCompleteness: 'OSM_EXTRACT' };
+        const result = { ...parsed[regionId], graphCompleteness: 'OSM_EXTRACT' };
+        graphCache.set(regionId, result);
+        return result;
       }
     } catch {
       // Fall through to verified dossier corridor graph
@@ -74,7 +80,7 @@ export function getRegionRoadGraph(regionId) {
     }
   }
 
-  return {
+  const result = {
     regionId,
     source: 'Verified Dossier Corridor Graph (OpenStreetMap & SDMA Coordinates)',
     extractedAt: '2025-11-15',
@@ -82,6 +88,8 @@ export function getRegionRoadGraph(regionId) {
     nodes,
     edges
   };
+  graphCache.set(regionId, result);
+  return result;
 }
 
 function findNearestNode(nodes, lat, lon) {

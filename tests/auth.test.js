@@ -97,4 +97,46 @@ describe('Accounts, Login & Cross-Account Photo Sharing', () => {
     expect(JSON.stringify(shared)).not.toContain('9876543210');
     expect(JSON.stringify(shared)).not.toContain('asha@example.com');
   });
+
+  it('rejects duplicate registration (409), denies disallowed CORS origins (403), sanitizes reports, and validates companion input', async () => {
+    const store = new StateStore({ demoMode: true });
+    const app = createApp({ store, corsOrigins: ['https://kavach.example'] });
+
+    const first = await request(app).post('/api/auth/register').send({
+      fullName: 'Kiran Rao',
+      phone: '9000090000',
+      email: 'kiran@example.com',
+      password: 'Password123',
+      dpdpConsent: true
+    });
+    expect(first.status).toBe(201);
+
+    const dup = await request(app).post('/api/auth/register').send({
+      fullName: 'Kiran Rao',
+      phone: '9000090000',
+      email: 'kiran@example.com',
+      password: 'Password123',
+      dpdpConsent: true
+    });
+    expect(dup.status).toBe(409);
+
+    const corsDenied = await request(app)
+      .get('/health')
+      .set('Origin', 'https://evil.example');
+    expect(corsDenied.status).toBe(403);
+
+    const rep = await request(app).post('/api/reports').send({
+      regionId: 'hyderabad',
+      hazardType: 'flood',
+      description: 'Flood <script>alert(1)</script> near road',
+      lat: 17.385,
+      lon: 78.4867,
+      dpdpConsent: true
+    });
+    expect(rep.status).toBe(201);
+    expect(rep.body.report.description).not.toContain('<script>');
+
+    const emptyChat = await request(app).post('/api/companion').send({ message: '   ' });
+    expect(emptyChat.status).toBe(400);
+  });
 });

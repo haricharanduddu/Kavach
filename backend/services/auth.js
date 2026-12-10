@@ -1,7 +1,11 @@
 import crypto from 'crypto';
 import { z } from 'zod';
 
-const TOKEN_SECRET = process.env.AUTH_SECRET || crypto.createHash('sha256').update('kavach-local-auth-secret').digest('hex');
+const TOKEN_SECRET =
+  process.env.AUTH_SECRET ||
+  (process.env.DEMO_MODE === 'false'
+    ? crypto.randomBytes(32).toString('hex')
+    : crypto.createHash('sha256').update('kavach-local-auth-secret').digest('hex'));
 
 export const registerSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required (at least 2 characters)').max(80),

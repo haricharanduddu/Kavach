@@ -338,27 +338,31 @@ export class StateStore {
       }));
   }
 
+  async _syncUsersFromSupabase() {
+    if (!this.supabase?.isConfigured()) return;
+    const { ok, rows } = await this.supabase.select('users', 'select=*&limit=200');
+    if (!ok) return;
+    for (const row of rows) {
+      if (!this.users.some((u) => u.id === row.id)) {
+        this.users.push({
+          id: row.id,
+          fullName: row.full_name,
+          email: row.email,
+          phone: row.phone,
+          passwordHash: row.password_hash,
+          dpdpConsent: row.dpdp_consent,
+          createdAt: row.created_at
+        });
+      }
+    }
+  }
+
   async registerUser({ fullName, phone, email, password, dpdpConsent }) {
     const normEmail = email.trim().toLowerCase();
     const normPhone = phone.replace(/[\s\-]/g, '');
 
-    if (this.supabase?.isConfigured() && !this.users.length) {
-      const { ok, rows } = await this.supabase.select('users', 'select=*&limit=200');
-      if (ok) {
-        for (const row of rows) {
-          if (!this.users.some((u) => u.id === row.id)) {
-            this.users.push({
-              id: row.id,
-              fullName: row.full_name,
-              email: row.email,
-              phone: row.phone,
-              passwordHash: row.password_hash,
-              dpdpConsent: row.dpdp_consent,
-              createdAt: row.created_at
-            });
-          }
-        }
-      }
+    if (!this.users.length) {
+      await this._syncUsersFromSupabase();
     }
 
     const exists = this.users.find(
@@ -397,25 +401,7 @@ export class StateStore {
 
   async loginUser({ identifier, password }) {
     const norm = identifier.trim().toLowerCase().replace(/[\s\-]/g, '');
-
-    if (this.supabase?.isConfigured()) {
-      const { ok, rows } = await this.supabase.select('users', 'select=*&limit=200');
-      if (ok) {
-        for (const row of rows) {
-          if (!this.users.some((u) => u.id === row.id)) {
-            this.users.push({
-              id: row.id,
-              fullName: row.full_name,
-              email: row.email,
-              phone: row.phone,
-              passwordHash: row.password_hash,
-              dpdpConsent: row.dpdp_consent,
-              createdAt: row.created_at
-            });
-          }
-        }
-      }
-    }
+    await this._syncUsersFromSupabase();
 
     const user = this.users.find(
       (u) => u.email === identifier.trim().toLowerCase() || u.phone === norm

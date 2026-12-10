@@ -10,7 +10,13 @@ import {
 } from '../backend/services/security.js';
 import { StateStore } from '../backend/store/stateStore.js';
 import { GeminiSwarmService } from '../backend/services/geminiSwarm.js';
-import { parseSachetCapAlert } from '../backend/services/officialFeeds.js';
+import {
+  parseSachetCapAlert,
+  normalizeCwcFloodReading,
+  normalizeNcsIncoisEvent,
+  estimateOutageLikelihood,
+  fetchOpenMeteoWeather
+} from '../backend/services/officialFeeds.js';
 
 describe('Deterministic Triage Formula', () => {
   it('scores P1 CRITICAL for trapped + critical medical + vulnerable + RED IMD', () => {
@@ -157,5 +163,34 @@ describe('Gemini Circuit Breaker Fallback', () => {
     expect(third.engine).toBe('DETERMINISTIC_OFFLINE_SWARM');
     expect(third.circuitBreakerOpen).toBe(true);
     expect(third.agents.triageAnalysis.deterministicPriority).toBe('P1');
+  });
+});
+
+describe('Official Feed Normalizers & Offline Weather Fallback', () => {
+  it('normalizes CWC flood gauge, NCS/INCOIS seismic/tsunami, and outage likelihood estimate', () => {
+    const cwc = normalizeCwcFloodReading({
+      station: 'Musi Gauge',
+      waterLevelMeters: 102.5,
+      warningLevelMeters: 100.0,
+      dangerLevelMeters: 101.8
+    });
+    expect(cwc.imdLevel).toBe('RED');
+
+    const tsunami = normalizeNcsIncoisEvent({ magnitude: 6.8, tsunamiAdvisory: true });
+    expect(tsunami.source).toBe('INCOIS');
+    expect(tsunami.imdLevel).toBe('RED');
+
+    const outage = estimateOutageLikelihood({ windKmh: 80, rainMmHr: 60, imdLevel: 'RED' });
+    expect(outage.label).toBe('Outage Likelihood Estimate');
+    expect(outage.powerOutageRiskPct).toBeGreaterThanOrEqual(80);
+  });
+
+  it('falls back to offline baseline weather when Open-Meteo is unreachable', async () => {
+    const failingFetch = async () => {
+      throw new Error('Offline');
+    };
+    const weather = await fetchOpenMeteoWeather(17.38, 78.48, failingFetch);
+    expect(weather.isCached).toBe(true);
+    expect(typeof weather.temperatureC).toBe('number');
   });
 });

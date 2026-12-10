@@ -455,10 +455,11 @@ function renderMapScreen() {
     }
   }
 
-  // Draw verified road corridors as white-cased arterial roads
+  // Draw verified road corridors as white-cased arterial roads (O(1) node lookup)
+  const graphNodeMap = new Map((rd?.roadGraph?.nodes || []).map((n) => [n.id, n]));
   for (const edge of rd?.roadGraph?.edges || []) {
-    const nA = rd.roadGraph.nodes.find((n) => n.id === edge.from);
-    const nB = rd.roadGraph.nodes.find((n) => n.id === edge.to);
+    const nA = graphNodeMap.get(edge.from);
+    const nB = graphNodeMap.get(edge.to);
     if (nA && nB) {
       const pA = project(nA.lat, nA.lon);
       const pB = project(nB.lat, nB.lon);

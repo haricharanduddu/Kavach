@@ -158,7 +158,11 @@ export function createApiRouter({ store = stateStore, swarm = geminiSwarm } = {}
 
     const imdSeverity = store.demoScenarioActive ? 'RED' : 'ORANGE';
     const actorRole = parsed.data.isProxyReport ? 'volunteer_proxy' : 'citizen';
-    const result = store.submitReport(parsed.data, { imdSeverity, actorRole });
+    const cleanReport = {
+      ...parsed.data,
+      description: sanitizeUntrustedText(parsed.data.description, 800)
+    };
+    const result = store.submitReport(cleanReport, { imdSeverity, actorRole });
 
     return res.status(201).json(result);
   });
@@ -298,7 +302,11 @@ export function createApiRouter({ store = stateStore, swarm = geminiSwarm } = {}
   });
 
   router.post('/vehicles/:id/location', writeLimiter, (req, res) => {
-    const expectedToken = process.env.RESPONDER_TOKEN || 'aegis-responder-demo';
+    const isDemo = process.env.DEMO_MODE !== 'false';
+    const expectedToken = process.env.RESPONDER_TOKEN || (isDemo ? 'aegis-responder-demo' : '');
+    if (!expectedToken) {
+      return res.status(503).json({ error: 'Responder authentication token is not configured.' });
+    }
     const token = req.header('x-responder-token') || '';
     if (token !== expectedToken) {
       return res.status(401).json({ error: 'Responder or driver authentication required.' });
