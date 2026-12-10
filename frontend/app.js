@@ -363,6 +363,11 @@ function renderMapScreen() {
     banner.innerHTML = `<strong>No safe route clear right now</strong><p>${escapeHtml(rd.guidance)}</p>`;
   } else {
     const p = rd.primaryRoute;
+    const destCoord = p.coordinates?.[p.coordinates.length - 1];
+    const gmapsEl = document.getElementById('open-gmaps-link');
+    if (gmapsEl && destCoord) {
+      gmapsEl.href = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(state.situation.lat)},${encodeURIComponent(state.situation.lon)}&destination=${encodeURIComponent(destCoord.lat)},${encodeURIComponent(destCoord.lon)}&travelmode=driving`;
+    }
     banner.innerHTML = `
       <strong>Safest Route → ${escapeHtml(p.destinationName)}</strong>
       <p>Distance: <strong>~${escapeHtml(p.distanceMeters)} m</strong> • Estimated time: <strong>~${escapeHtml(p.estimatedMinutes)} min</strong> • Risk: <strong>${escapeHtml(p.riskLevel.toUpperCase())}</strong></p>
@@ -414,23 +419,30 @@ function renderMapScreen() {
         <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.28" />
       </filter>
     </defs>
-    <!-- Warm cartographic parchment base -->
-    <rect x="0" y="0" width="800" height="500" fill="#efeae1" />
-    <!-- Subtle green terrain / park patches -->
-    <path d="M 40 50 Q 130 20 190 95 T 110 170 Z" fill="#d9ead3" opacity="0.7" />
-    <path d="M 600 320 Q 700 290 760 390 T 620 460 Z" fill="#d9ead3" opacity="0.7" />
-    <path d="M 260 380 Q 340 350 400 430 T 280 480 Z" fill="#e2ebd5" opacity="0.65" />
-    <!-- Cartographic minor street grid & arterial casing -->
-    <g stroke="#e2dbd0" stroke-width="1.2" opacity="0.85">
-      <line x1="0" y1="90" x2="800" y2="110" /><line x1="0" y1="185" x2="800" y2="170" />
-      <line x1="0" y1="295" x2="800" y2="310" /><line x1="0" y1="400" x2="800" y2="385" />
-      <line x1="120" y1="0" x2="145" y2="500" /><line x1="280" y1="0" x2="260" y2="500" />
-      <line x1="450" y1="0" x2="470" y2="500" /><line x1="630" y1="0" x2="610" y2="500" />
+    <!-- Google Maps style crisp land, city blocks, parks, and highways -->
+    <rect x="0" y="0" width="800" height="500" fill="#e8eaed" />
+    <g fill="#f1f3f4">
+      <rect x="20" y="20" width="160" height="100" rx="4" /><rect x="205" y="20" width="190" height="90" rx="4" />
+      <rect x="420" y="25" width="170" height="110" rx="4" /><rect x="615" y="20" width="165" height="105" rx="4" />
+      <rect x="25" y="155" width="145" height="120" rx="4" /><rect x="200" y="145" width="185" height="130" rx="4" />
+      <rect x="415" y="160" width="175" height="115" rx="4" /><rect x="615" y="150" width="165" height="130" rx="4" />
+      <rect x="30" y="305" width="150" height="165" rx="4" /><rect x="205" y="300" width="180" height="170" rx="4" />
+      <rect x="415" y="305" width="175" height="165" rx="4" /><rect x="615" y="310" width="165" height="160" rx="4" />
     </g>
-    <path d="M 30 140 Q 240 165 440 130 T 780 155" fill="none" stroke="#ffffff" stroke-width="8" opacity="0.85" />
-    <path d="M 30 140 Q 240 165 440 130 T 780 155" fill="none" stroke="#fde68a" stroke-width="4.5" opacity="0.9" />
-    <path d="M 190 20 Q 240 210 210 480" fill="none" stroke="#ffffff" stroke-width="7" opacity="0.8" />
-    <path d="M 190 20 Q 240 210 210 480" fill="none" stroke="#fcd34d" stroke-width="3.5" opacity="0.8" />
+    <!-- Green parks -->
+    <path d="M 40 50 Q 130 20 190 95 T 110 170 Z" fill="#ceead6" />
+    <path d="M 600 320 Q 700 290 760 390 T 620 460 Z" fill="#ceead6" />
+    <path d="M 260 380 Q 340 350 400 430 T 280 480 Z" fill="#ceead6" />
+    <!-- Local streets & Google Maps yellow-gold highways -->
+    <g stroke="#ffffff" stroke-width="4" stroke-linecap="round">
+      <line x1="0" y1="130" x2="800" y2="140" /><line x1="0" y1="285" x2="800" y2="295" />
+      <line x1="190" y1="0" x2="195" y2="500" /><line x1="405" y1="0" x2="400" y2="500" />
+      <line x1="600" y1="0" x2="605" y2="500" />
+    </g>
+    <path d="M 20 140 Q 240 165 440 130 T 785 155" fill="none" stroke="#e2b93b" stroke-width="8" />
+    <path d="M 20 140 Q 240 165 440 130 T 785 155" fill="none" stroke="#fde293" stroke-width="5.5" />
+    <path d="M 190 15 Q 240 210 210 485" fill="none" stroke="#e2b93b" stroke-width="7" />
+    <path d="M 190 15 Q 240 210 210 485" fill="none" stroke="#fde293" stroke-width="4.5" />
   `;
 
   // Draw waterways context from dossier
