@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kavach-v18';
+const CACHE_NAME = 'kavach-v19';
 const ASSETS = [
   '/',
   '/index.html',
