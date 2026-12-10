@@ -33,15 +33,24 @@ export function createApiRouter({ store = stateStore, swarm = geminiSwarm } = {}
     message: { error: 'Too many submissions. Please wait 1 minute or Call 112 for urgent help.' }
   });
 
-  router.get('/meta', (_req, res) => {
+  router.get('/meta', async (_req, res) => {
+    const supabaseStatus = store.supabase?.isConfigured()
+      ? { configured: true, url: store.supabase.url }
+      : { configured: false };
     res.json({
       app: 'Kavach',
       persistence: store.getPersistenceInfo(),
+      supabase: supabaseStatus,
       demoScenarioActive: store.demoScenarioActive,
       emergencyNumber: '112',
       disclaimer:
         'Kavach supplements—and never replaces—official 112, NDMA, IMD, and state disaster instructions.'
     });
+  });
+
+  router.get('/supabase/status', async (_req, res) => {
+    const status = store.supabase ? await store.supabase.checkHealth() : { configured: false };
+    res.json(status);
   });
 
   router.get('/dossiers', (_req, res) => {

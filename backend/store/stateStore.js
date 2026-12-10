@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { computeDeterministicTriage } from '../services/triage.js';
 import { maskReportForPublic } from '../services/security.js';
 import { computeSafeRoute } from '../services/router.js';
+import { SupabaseRestClient } from '../services/supabaseClient.js';
 import { logger } from '../utils/logger.js';
 
 function roundCoord100m(val) {
@@ -127,6 +128,10 @@ export class StateStore {
     this.demoMode = options.demoMode ?? true;
     this.firestoreEnabled = options.firestoreEnabled ?? false;
     this.firestore = null;
+    this.supabase = new SupabaseRestClient({
+      url: options.supabaseUrl ?? process.env.SUPABASE_URL,
+      key: options.supabaseKey ?? process.env.SUPABASE_KEY
+    });
     this.ttlMs = options.ttlMs ?? 6 * 60 * 60 * 1000; // 6 hours default TTL
 
     this.reports = [];
@@ -165,6 +170,13 @@ export class StateStore {
         statelessNote: 'State is persisted across Cloud Run instances via Firestore.'
       };
     }
+    if (this.supabase?.isConfigured()) {
+      return {
+        mode: 'SUPABASE_CONNECTED',
+        label: 'Supabase PostgreSQL Persistence (with In-Memory Cache)',
+        statelessNote: `Connected to ${this.supabase.url}; falls back to local memory if offline.`
+      };
+    }
     return {
       mode: 'SINGLE_INSTANCE_DEMO',
       label: 'Single-Instance Demo Mode (In-Memory + Seed)',
@@ -185,6 +197,15 @@ export class StateStore {
     if (this.auditLog.length > 500) this.auditLog.length = 500;
     if (this.firestore) {
       this.firestore.collection('audit_log').doc(entry.id).set(entry).catch(() => {});
+    }
+    if (this.supabase?.isConfigured()) {
+      this.supabase.upsert('audit_log', {
+        id: entry.id,
+        timestamp: entry.timestamp,
+        actor_role: entry.actorRole,
+        action: entry.action,
+        details: entry.details
+      });
     }
     return entry;
   }
@@ -275,6 +296,25 @@ export class StateStore {
     if (this.firestore) {
       this.firestore.collection('reports').doc(report.id).set(report).catch(() => {});
     }
+    if (this.supabase?.isConfigured()) {
+      this.supabase.upsert('reports', {
+        id: report.id,
+        region_id: report.regionId,
+        hazard_type: report.hazardType,
+        category: report.category || report.hazardType,
+        severity: report.severity || null,
+        description: report.description,
+        lat: report.lat,
+        lon: report.lon,
+        triage_priority: report.triage.priority,
+        triage_score: report.triage.score,
+        corroborations: report.corroborations,
+        confidence_score: report.confidenceScore,
+        is_simulation: report.isSimulation,
+        created_at: report.createdAt,
+        ttl_expires_at: report.ttlExpiresAt
+      });
+    }
 
     return {
       deduplicatedByIdempotency: false,
@@ -347,6 +387,25 @@ export class StateStore {
     });
     if (this.firestore) {
       this.firestore.collection('reports').doc(report.id).set(report).catch(() => {});
+    }
+    if (this.supabase?.isConfigured()) {
+      this.supabase.upsert('reports', {
+        id: report.id,
+        region_id: report.regionId,
+        hazard_type: report.hazardType,
+        category: report.category || report.hazardType,
+        severity: report.severity || null,
+        description: report.description,
+        lat: report.lat,
+        lon: report.lon,
+        triage_priority: report.triage.priority,
+        triage_score: report.triage.score,
+        corroborations: report.corroborations,
+        confidence_score: report.confidenceScore,
+        is_simulation: report.isSimulation,
+        created_at: report.createdAt,
+        ttl_expires_at: report.ttlExpiresAt
+      });
     }
     return {
       deduplicatedByIdempotency: false,

@@ -24,7 +24,7 @@ export function createApp(options = {}) {
           scriptSrc: ["'self'"],
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", 'data:'],
-          connectSrc: ["'self'", 'https://api.open-meteo.com'],
+          connectSrc: ["'self'", 'https://api.open-meteo.com', 'https://*.supabase.co'],
           fontSrc: ["'self'"],
           objectSrc: ["'none'"],
           frameAncestors: ["'none'"]

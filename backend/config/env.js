@@ -1,4 +1,11 @@
+import fs from 'fs';
 import { z } from 'zod';
+
+if (fs.existsSync('.env') && typeof process.loadEnvFile === 'function') {
+  try {
+    process.loadEnvFile('.env');
+  } catch {}
+}
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
@@ -14,6 +21,8 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => v?.toLowerCase() === 'true'),
+  SUPABASE_URL: z.string().optional().default(''),
+  SUPABASE_KEY: z.string().optional().default(''),
   NODE_ENV: z.string().optional().default('development')
 });
 
