@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Kavach — Guided Disaster Safety &amp; Safe Route Helper</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/styles.css?v=13" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- MODERN COMPACT TOP BAR -->
+  <header class="site-header" role="banner">
+    <div class="header-shell">
+      <div class="header-left">
+        <div class="brand-lockup">
+          <svg class="brand-mark" width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
+            <defs>
+              <linearGradient id="kavach-grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#dc2626" />
+                <stop offset="100%" stop-color="#991b1b" />
+              </linearGradient>
+            </defs>
+            <rect width="38" height="38" rx="10" fill="url(#kavach-grad)" />
+            <path d="M19 8L28 12V19C28 24.5 24.2 29.2 19 31C13.8 29.2 10 24.5 10 19V12L19 8Z" fill="none" stroke="#ffffff" stroke-width="2.2" />
+            <path d="M19 14V24M14 19H24" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+          <div>
+            <div class="brand-title">Kavach</div>
+            <div class="brand-subtitle">Disaster Safety &amp; Safe Routes</div>
+          </div>
+        </div>
+        <div class="live-pill" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="connection-status">Checking...</span>
+        </div>
+      </div>
+
+      <nav class="header-actions" aria-label="Primary actions">
+        <a href="tel:112" class="btn-emergency" id="call-112-btn">
+          <span aria-hidden="true">📞</span>
+          <span data-i18n="call112">Call 112 First</span>
+        </a>
+        <button type="button" id="nav-map-btn" class="btn-ghost" data-goto="map">
+          <span aria-hidden="true">🗺️</span>
+          <span data-i18n="mapBtn">Map</span>
+        </button>
+        <button type="button" id="nav-change-btn" class="btn-ghost" data-goto="start">
+          <span aria-hidden="true">🔄</span>
+          <span data-i18n="changeSituation">Change situation</span>
+        </button>
+        <button type="button" id="nav-more-btn" class="btn-ghost" data-goto="more">
+          <span aria-hidden="true">⚙️</span>
+          <span data-i18n="moreBtn">More</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="header-utility-bar">
+      <div class="utility-shell">
+        <span class="official-note" data-i18n="disclaimer">
+          Kavach supplements—and never replaces—official 112, NDMA, and local police instructions.
+        </span>
+        <div class="utility-controls">
+          <span id="situation-summary" class="situation-chip">No hazard selected • Hyderabad</span>
+          <label for="lang-select" class="sr-only">Language</label>
+          <select id="lang-select" aria-label="Language">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+            <option value="te">తెలుగు</option>
+            <option value="ur">اردو</option>
+          </select>
+          <button type="button" id="bigger-text-btn" class="btn-chip" aria-pressed="false" data-i18n="biggerText">Bigger text</button>
+          <button type="button" id="dark-saver-btn" class="btn-chip" aria-pressed="false" data-i18n="darkSaver">Dark saver</button>
+          <button type="button" id="demo-flood-btn" class="btn-chip btn-demo" data-i18n="demoBtn">Hyderabad Demo (60s)</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- JOURNEY PROGRESS RAIL -->
+  <nav id="step-tracker" class="step-tracker" aria-label="Safety steps" hidden>
+    <ol class="step-list" id="step-list"></ol>
+  </nav>
+
+  <main id="main-content" class="app-main">
+    <!-- SCREEN 1: 3 QUESTIONS (#start) -->
+    <section id="screen-start" class="journey-screen" aria-labelledby="heading-start">
+      <div class="start-layout">
+        <div class="start-left">
+          <div class="start-intro">
+            <h1 id="heading-start" tabindex="-1">Stay safe, step by step</h1>
+            <p class="hero-lead">Answer three quick questions to unlock your tailored safety checklist, safest shelter route, and emergency support—even offline.</p>
+          </div>
+
+          <div class="q-section">
+            <h2 data-i18n="q1Title">1. What is happening near you?</h2>
+            <div class="hazard-grid" id="q1-choices" role="group" aria-label="What is happening near you">
+              <button type="button" class="choice-btn" data-hazard="flood"><span class="choice-icon" aria-hidden="true">🌊</span><span>Flood</span></button>
+              <button type="button" class="choice-btn" data-hazard="cyclone"><span class="choice-icon" aria-hidden="true">🌀</span><span>Cyclone / storm</span></button>
+              <button type="button" class="choice-btn" data-hazard="earthquake"><span class="choice-icon" aria-hidden="true">🏚️</span><span>Earthquake</span></button>
+              <button type="button" class="choice-btn" data-hazard="urbanfire"><span class="choice-icon" aria-hidden="true">🔥</span><span>Fire</span></button>
+              <button type="button" class="choice-btn" data-hazard="landslide"><span class="choice-icon" aria-hidden="true">⛰️</span><span>Landslide</span></button>
+              <button type="button" class="choice-btn" data-hazard="chemical"><span class="choice-icon" aria-hidden="true">☣️</span><span>Gas / chemical leak</span></button>
+              <button type="button" class="choice-btn" data-hazard="heatwave"><span class="choice-icon" aria-hidden="true">☀️</span><span>Heatwave</span></button>
+              <button type="button" class="choice-btn" data-hazard="collapse"><span class="choice-icon" aria-hidden="true">⚠️</span><span>Other</span></button>
+            </div>
+          </div>
+
+          <div class="q-section">
+            <h2 data-i18n="q2Title">2. Where are you right now?</h2>
+            <div class="location-cards" id="q2-areas" role="group" aria-label="Choose your area">
+              <button type="button" class="area-card selected" data-region="hyderabad" data-name="Hyderabad (Musi Basin)">
+                <span class="area-city">Hyderabad</span>
+                <span class="area-sub">Musi Basin • Urban</span>
+              </button>
+              <button type="button" class="area-card" data-region="visakhapatnam" data-name="Visakhapatnam (Coastal)">
+                <span class="area-city">Visakhapatnam</span>
+                <span class="area-sub">Coastal • Cyclone Belt</span>
+              </button>
+              <button type="button" class="area-card" data-region="vijayawada" data-name="Vijayawada (Riverine)">
+                <span class="area-city">Vijayawada</span>
+                <span class="area-sub">Krishna Riverine</span>
+              </button>
+            </div>
+            <div class="location-bar">
+              <button type="button" id="use-gps-btn" class="btn-secondary" data-i18n="useMyLocation">Use my location</button>
+              <p id="area-confirm-text" class="area-badge" aria-live="polite">Selected area: Hyderabad (Musi Basin)</p>
+            </div>
+            <select id="area-select" class="sr-only" aria-hidden="true" tabindex="-1">
+              <option value="hyderabad">Hyderabad (Musi Basin)</option>
+              <option value="visakhapatnam">Visakhapatnam (Coastal)</option>
+              <option value="vijayawada">Vijayawada (Riverine)</option>
+            </select>
+          </div>
+
+          <div class="q-section">
+            <h2 data-i18n="q3Title">3. How close is it?</h2>
+            <div class="timing-grid" id="q3-choices" role="group" aria-label="How close is the danger">
+              <button type="button" class="choice-btn choice-timing" data-timing="soon" data-i18n="soonLabel">It may come soon</button>
+              <button type="button" class="choice-btn choice-timing" data-timing="now" data-i18n="nowLabel">It is happening now</button>
+              <button type="button" class="choice-btn choice-timing" data-timing="over" data-i18n="overLabel">It is over</button>
+            </div>
+          </div>
+
+          <p id="start-validation-msg" class="validation-msg" role="alert" aria-live="polite"></p>
+          <div class="start-cta">
+            <button type="button" id="start-journey-btn" class="btn-primary-lg" data-i18n="startJourneyBtn">Start my safety guide</button>
+          </div>
+        </div>
+
+        <aside class="start-sidebar" aria-label="Safety guide overview">
+          <div class="spotlight-panel">
+            <div class="spotlight-label">Guided 6-Step Response</div>
+            <ol class="spotlight-steps">
+              <li><strong>Get ready</strong> — Pack essentials &amp; save offline</li>
+              <li><strong>Act now</strong> — Immediate life-saving actions</li>
+              <li><strong>Go to safety</strong> — Verified shelters &amp; safe routes</li>
+              <li><strong>Get supplies</strong> — Water, food, medical kits</li>
+              <li><strong>Share what you see</strong> — Photo reports update routes</li>
+              <li><strong>Recover</strong> — Family safety &amp; disease prevention</li>
+            </ol>
+            <div class="spotlight-footer">
+              <span>Works offline</span>
+              <span>4 languages</span>
+              <span>24/7 AI Helper</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- STEP 1: GET READY (#ready) -->
+    <section id="screen-ready" class="journey-screen" hidden aria-labelledby="heading-ready">
+      <h1 id="heading-ready" tabindex="-1" data-i18n="stepReady">Get ready</h1>
+      <div class="two-col">
+        <div>
+          <div id="ready-alert-box" class="callout-info"></div>
+          <div id="ready-checklist" class="checklist-list"></div>
+        </div>
+        <div class="side-panel">
+          <h2>Save for no-signal use</h2>
+          <p>Download shelters, guides, road data, and your current route to this device.</p>
+          <button type="button" id="save-offline-btn" class="btn-primary-lg" data-i18n="saveOfflineBtn">Save everything for offline use</button>
+          <p id="save-offline-status" class="status-msg" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="screen-footer">
+        <button type="button" class="btn-secondary" data-goto="start" data-i18n="backBtn">Back</button>
+        <button type="button" class="btn-primary-lg" data-goto="act" data-i18n="nextBtn">Next</button>
+      </div>
+    </section>
+
+    <!-- STEP 2: ACT NOW (#act) -->
+    <section id="screen-act" class="journey-screen" hidden aria-labelledby="heading-act">
+      <h1 id="heading-act" tabindex="-1" data-i18n="stepAct">Act now</h1>
+      <div id="act-critical-rule" class="danger-card" role="alert"></div>
+      <div class="two-col">
+        <div>
+          <div id="act-steps-box" class="open-block"></div>
+          <div id="act-dont-box" class="open-block"></div>
+        </div>
+        <div class="side-panel">
+          <h2>Should you stay or leave?</h2>
+          <div class="form-stack">
+            <label for="dec-water">Water or hazard level:</label>
+            <select id="dec-water">
+              <option value="none">No water or smoke inside</option>
+              <option value="ankle">Ankle-deep water or light smoke</option>
+              <option value="waist">Waist-deep water, gas smell, or official order to leave</option>
+            </select>
+            <label for="dec-floor">Where are you?</label>
+            <select id="dec-floor">
+              <option value="ground">Ground floor or basement</option>
+              <option value="upper">Upper concrete floor (1st floor or higher)</option>
+            </select>
+            <label class="checkbox-label"><input type="checkbox" id="dec-hurt" /> Someone with me is hurt or cannot walk</label>
+            <button type="button" id="decision-helper-btn" class="btn-secondary">Check what to do</button>
+          </div>
+          <p id="decision-helper-result" class="confirm-box" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="screen-footer">
+        <button type="button" class="btn-secondary" data-goto="ready" data-i18n="backBtn">Back</button>
+        <button type="button" class="btn-primary-lg" data-goto="safety" data-i18n="nextBtn">Next</button>
+      </div>
+    </section>
+
+    <!-- STEP 3: GO TO SAFETY (#safety) -->
+    <section id="screen-safety" class="journey-screen" hidden aria-labelledby="heading-safety">
+      <h1 id="heading-safety" tabindex="-1" data-i18n="stepSafety">Go to safety</h1>
+      <div id="safety-route-summary" class="route-hero-card" aria-live="polite">Loading safe route...</div>
+      <div class="inline-actions">
+        <button type="button" id="open-full-map-btn" class="btn-primary-lg">Open Safe route map</button>
+      </div>
+      <div id="safety-places-list" class="open-block"></div>
+      <p class="confirm-box" data-i18n="callToConfirm">Call to confirm before you travel</p>
+      <div class="screen-footer">
+        <button type="button" class="btn-secondary" data-goto="act" data-i18n="backBtn">Back</button>
+        <button type="button" class="btn-primary-lg" data-goto="supplies" data-i18n="nextBtn">Next</button>
+      </div>
+    </section>
+
+    <!-- STEP 4: GET SUPPLIES (#supplies) -->
+    <section id="screen-supplies" class="journey-screen" hidden aria-labelledby="heading-supplies">
+      <h1 id="heading-supplies" tabindex="-1" data-i18n="stepSupplies">Get supplies</h1>
+      <div class="two-col">
+        <div id="supplies-inventory-box" class="open-block">Loading nearby supplies...</div>
+        <div class="side-panel">
+          <h2>Request emergency kit</h2>
+          <div class="form-stack">
+            <label for="supply-size-input">How many people are with you?</label>
+            <input id="supply-size-input" type="number" min="1" max="50" value="3" />
+            <button type="button" id="request-supplies-btn" class="btn-primary-lg" data-i18n="requestSuppliesBtn">Request this for me</button>
+          </div>
+          <div id="supply-status-tracker" class="status-msg" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="screen-footer">
+        <button type="button" class="btn-secondary" data-goto="safety" data-i18n="backBtn">Back</button>
+        <button type="button" class="btn-primary-lg" data-goto="share" data-i18n="nextBtn">Next</button>
+      </div>
+    </section>
+
+    <!-- STEP 5: SHARE WHAT YOU SEE (#share) -->
+    <section id="screen-share" class="journey-screen" hidden aria-labelledby="heading-share">
+      <h1 id="heading-share" tabindex="-1" data-i18n="stepShare">Share what you see</h1>
+      <p class="confirm-box" data-i18n="photoWarning">
+        Do not include faces or private ID documents. Photos are compressed and EXIF data is removed.
+      </p>
+      <div class="two-col">
+        <div>
+          <label for="photo-file-input" class="btn-primary-lg file-btn">
+            <span aria-hidden="true">📷</span>
+            <span data-i18n="takePhotoBtn">Take a photo of what you see</span>
+          </label>
+          <input id="photo-file-input" type="file" accept="image/*" capture="environment" multiple class="sr-only" />
+          <div id="photo-preview-list" class="photo-grid" aria-live="polite"></div>
+        </div>
+        <form id="photo-report-form" class="form-stack">
+          <label for="photo-category">1. What is shown? (up to 3 photos)</label>
+          <select id="photo-category">
+            <option value="water_depth">Water depth / flooding</option>
+            <option value="blocked_road">Blocked road</option>
+            <option value="fire_smoke">Fire / smoke</option>
+            <option value="damage">Building or power damage</option>
+            <option value="people_need_help">People needing help</option>
+            <option value="shelter_crowded">Shelter crowded</option>
+          </select>
+
+          <label for="photo-severity">2. How serious is it?</label>
+          <select id="photo-severity">
+            <option value="1">Level 1 — Green (Minor / Watch)</option>
+            <option value="2">Level 2 — Yellow (Be careful)</option>
+            <option value="3">Level 3 — Orange (Serious / Blocking)</option>
+            <option value="4">Level 4 — Red (Life-threatening)</option>
+          </select>
+
+          <label for="photo-note">3. Short note (optional)</label>
+          <div class="inline-actions">
+            <input id="photo-note" type="text" maxlength="300" placeholder="e.g. Knee-deep water near main road" />
+            <button type="button" id="photo-voice-btn" class="btn-secondary" data-i18n="speakBtn">Speak</button>
+          </div>
+
+          <label class="checkbox-label">
+            <input type="checkbox" id="photo-consent" />
+            I agree to share this photo to help rescue teams and nearby people. Exact address and phone are hidden, location is rounded to ~100m, and data is deleted after the emergency.
+          </label>
+
+          <button type="submit" class="btn-primary-lg" data-i18n="sendPhotoBtn">Send photo report</button>
+          <p id="photo-status" class="status-msg" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+      <div class="screen-footer">
+        <button type="button" class="btn-secondary" data-goto="supplies" data-i18n="backBtn">Back</button>
+        <button type="button" class="btn-primary-lg" data-goto="recover" data-i18n="nextBtn">Next</button>
+      </div>
+    </section>
+
+    <!-- STEP 6: RECOVER (#recover) -->
+    <section id="screen-recover" class="journey-screen" hidden aria-labelledby="heading-recover">
+      <h1 id="heading-recover" tabindex="-1" data-i18n="stepRecover">Recover</h1>
+      <div class="two-col">
+        <div>
+          <div id="recover-hazards-box" class="open-block"></div>
+          <div id="recover-rumor-box" class="open-block"></div>
+        </div>
+        <div class="side-panel">
+          <h2>Find family &amp; mark yourself safe</h2>
+          <div class="form-stack">
+            <label for="family-name-input">Name or initials</label>
+            <input id="family-name-input" type="text" maxlength="60" placeholder="e.g. Ramesh K." />
+            <label for="family-landmark-input">Last seen landmark or current shelter</label>
+            <input id="family-landmark-input" type="text" maxlength="120" placeholder="e.g. Amberpet Community Hall" />
+            <label class="checkbox-label">
+              <input type="checkbox" id="family-consent" />
+              I agree to post this status for family tracing (deleted automatically after the emergency).
+            </label>
+            <div class="inline-actions">
+              <button type="button" id="mark-safe-btn" class="btn-primary-lg" data-i18n="markSafeBtn">Mark myself safe</button>
+              <button type="button" id="report-missing-btn" class="btn-secondary" data-i18n="reportMissingBtn">Report missing / last seen</button>
+            </div>
+          </div>
+          <div id="family-status-list" class="status-msg" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="screen-footer">
+        <button type="button" class="btn-secondary" data-goto="share" data-i18n="backBtn">Back</button>
+        <button type="button" class="btn-primary-lg" data-goto="map" data-i18n="mapBtn">Map</button>
+      </div>
+    </section>
+
+    <!-- LIVE SAFE-ROUTE MAP SCREEN (#map) -->
+    <section id="screen-map" class="journey-screen" hidden aria-labelledby="heading-map">
+      <h1 id="heading-map" tabindex="-1">Safe route map</h1>
+      <div id="route-update-banner" class="route-hero-card" role="status" aria-live="polite">Computing safest route...</div>
+
+      <div class="map-toolbar">
+        <div class="map-dest-wrap">
+          <label for="map-dest-select" class="sr-only">Choose safe destination</label>
+          <select id="map-dest-select" aria-label="Choose safe destination">
+            <option value="">Nearest safe shelter or hospital</option>
+          </select>
+        </div>
+        <div class="map-controls">
+          <button type="button" id="zoom-in-btn" class="btn-small">Zoom +</button>
+          <button type="button" id="zoom-out-btn" class="btn-small">Zoom -</button>
+          <button type="button" id="center-me-btn" class="btn-small" data-i18n="centerOnMeBtn">Centre on me</button>
+          <button type="button" id="toggle-list-view-btn" class="btn-small" data-i18n="listViewBtn">List view</button>
+          <button type="button" id="read-route-btn" class="btn-small" data-i18n="readAloud">Read aloud</button>
+        </div>
+      </div>
+
+      <div class="map-legend" aria-label="Map symbol key">
+        <span class="legend-item"><span class="swatch swatch-you"></span> You</span>
+        <span class="legend-item"><span class="swatch swatch-safe"></span> Safest route</span>
+        <span class="legend-item"><span class="swatch swatch-alt"></span> Alternate</span>
+        <span class="legend-item"><span class="swatch swatch-danger"></span> Danger zone</span>
+        <span class="legend-item"><span class="swatch-text swatch-x">✕</span> Blocked road</span>
+        <span class="legend-item"><span class="swatch-text swatch-h">H</span> Hospital</span>
+        <span class="legend-item"><span class="swatch-text swatch-s">S</span> Shelter</span>
+        <span class="legend-item"><span class="swatch-text swatch-v">▲</span> Vehicle (Demo)</span>
+      </div>
+
+      <fieldset class="layer-toggles">
+        <legend>Map layers</legend>
+        <label><input type="checkbox" class="map-layer-cb" value="you" checked /> You</label>
+        <label><input type="checkbox" class="map-layer-cb" value="danger" checked /> Danger zones</label>
+        <label><input type="checkbox" class="map-layer-cb" value="blocked" checked /> Blocked roads</label>
+        <label><input type="checkbox" class="map-layer-cb" value="destinations" checked /> Shelters &amp; hospitals</label>
+        <label><input type="checkbox" class="map-layer-cb" value="routes" checked /> Safe &amp; Alternate routes</label>
+        <label><input type="checkbox" class="map-layer-cb" value="vehicles" checked /> Vehicles (Demo)</label>
+        <label><input type="checkbox" class="map-layer-cb" value="reports" checked /> Citizen reports</label>
+      </fieldset>
+
+      <div id="map-visual-container" class="map-frame">
+        <svg id="safe-route-svg" viewBox="0 0 800 500" class="vector-map" tabindex="0" role="img" aria-label="Safe route and hazard map. Use arrow keys to pan."></svg>
+      </div>
+
+      <p class="official-note" data-i18n="routeEstimateDisclaimer">
+        Estimate only. Follow police and official instructions. Call 112 if unsure.
+      </p>
+
+      <div id="map-list-view" class="open-block" hidden></div>
+
+      <div class="inline-actions">
+        <button type="button" id="map-request-rescue-btn" class="btn-danger-lg" data-i18n="requestRescueBtn">Request rescue</button>
+        <button type="button" id="map-request-supplies-btn" class="btn-primary-lg" data-i18n="requestSuppliesBtn">Request this for me</button>
+      </div>
+      <p id="map-action-status" class="status-msg" role="status" aria-live="polite"></p>
+
+      <div class="two-col">
+        <div id="map-avoid-box" class="open-block"></div>
+        <div id="map-vehicles-box" class="open-block"></div>
+      </div>
+      <div id="map-reports-box" class="open-block"></div>
+    </section>
+
+    <!-- MORE: COORDINATOR, VOLUNTEER, SUPPLIER & OFFLINE TOOLS (#more) -->
+    <section id="screen-more" class="journey-screen" hidden aria-labelledby="heading-more">
+      <h1 id="heading-more" tabindex="-1">More tools &amp; responder view</h1>
+
+      <div class="open-block">
+        <h2>Offline survival tools</h2>
+        <div class="inline-actions">
+          <button type="button" id="siren-btn" class="btn-danger-lg">Start Loud Siren</button>
+          <button type="button" id="flashlight-btn" class="btn-secondary">Bright Flashlight</button>
+          <button type="button" id="morse-btn" class="btn-secondary">Morse SOS</button>
+          <a id="sms-sos-link" href="sms:112?body=SOS%20KAVACH%20NEED%20HELP" class="btn-secondary">Send SMS SOS</a>
+        </div>
+        <p id="compass-output" class="status-msg"></p>
+        <p id="morse-status" class="status-msg" aria-live="polite"></p>
+      </div>
+
+      <div class="two-col">
+        <div class="open-block">
+          <h2>Coordinator &amp; Responder Panel</h2>
+          <p>Assign nearest available Demo / Simulation vehicle by safe route, and inspect audit events.</p>
+          <div class="inline-actions">
+            <button type="button" id="coord-assign-btn" class="btn-primary-lg">Assign nearest vehicle by safe route</button>
+            <button type="button" id="coord-refresh-btn" class="btn-secondary">Refresh responder data</button>
+          </div>
+          <div id="coord-status" class="status-msg" aria-live="polite"></div>
+          <div id="coord-vehicles-list"></div>
+          <div id="coord-audit-list"></div>
+        </div>
+
+        <div class="open-block">
+          <h2>Supplier Stock Update</h2>
+          <form id="supplier-stock-form" class="form-stack">
+            <label for="sup-water">Water (Litres)</label><input id="sup-water" type="number" min="0" />
+            <label for="sup-food">Food Packets</label><input id="sup-food" type="number" min="0" />
+            <label for="sup-meds">Medical Kits</label><input id="sup-meds" type="number" min="0" />
+            <label for="sup-power">Power Banks</label><input id="sup-power" type="number" min="0" />
+            <button type="submit" class="btn-secondary">Save regional stock</button>
+          </form>
+          <p id="supplier-status" class="status-msg" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="open-block">
+        <h2>First-Aid Guides (Stop and get a professional — Call 112)</h2>
+        <label for="firstaid-select">Choose medical emergency:</label>
+        <select id="firstaid-select"></select>
+        <div id="firstaid-detail"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FLOATING ASK AI BUTTON & PERSISTENT CHAT DRAWER -->
+  <button type="button" id="ask-ai-fab" class="ask-ai-fab" aria-expanded="false" aria-controls="ai-chat-panel">
+    <span aria-hidden="true">💬</span>
+    <span data-i18n="askAiBtn">Ask AI</span>
+  </button>
+
+  <aside id="ai-chat-panel" class="ai-chat-panel" hidden aria-label="AI Safety Helper">
+    <div class="ai-chat-header">
+      <div>
+        <strong data-i18n="askAiBtn">Ask AI</strong>
+        <p id="ai-context-line" class="ai-context-line">Helping with: general safety, Hyderabad</p>
+      </div>
+      <button type="button" id="close-ai-btn" class="btn-small" aria-label="Close AI chat">Close</button>
+    </div>
+
+    <div class="ai-chips" id="ai-chips">
+      <button type="button" class="chip-btn">Is it safe to go out?</button>
+      <button type="button" class="chip-btn">Water is entering my house</button>
+      <button type="button" class="chip-btn">Someone is hurt</button>
+      <button type="button" class="chip-btn">Where is the nearest shelter?</button>
+      <button type="button" class="chip-btn">Why this route?</button>
+      <button type="button" class="chip-btn">I feel scared</button>
+    </div>
+
+    <div id="ai-messages" class="ai-messages" role="log" aria-live="polite"></div>
+
+    <form id="ai-chat-form" class="ai-chat-form">
+      <label for="ai-input" class="sr-only">Ask a safety question</label>
+      <input id="ai-input" type="text" placeholder="Ask a question..." required />
+      <button type="button" id="ai-speak-btn" class="btn-small" data-i18n="speakBtn">Speak</button>
+      <button type="button" id="ai-read-btn" class="btn-small" data-i18n="readAloud">Read aloud</button>
+      <button type="submit" class="btn-primary-sm">Send</button>
+    </form>
+  </aside>
+
+  <div id="flashlight-overlay" class="flashlight-overlay" hidden>
+    <button type="button" id="close-flashlight-btn" class="btn-danger-lg">Close Flashlight</button>
+  </div>
+
+  <script type="module" src="/app.js?v=13"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "hyderabad": {
+    "regionId": "hyderabad",
+    "source": "OpenStreetMap Overpass Extract (trunk/primary/secondary roads)",
+    "extractedAt": "2026-12-10",
+    "nodes": [],
+    "edges": []
+  },
+  "visakhapatnam": {
+    "regionId": "visakhapatnam",
+    "source": "OpenStreetMap Overpass Extract (trunk/primary/secondary roads)",
+    "extractedAt": "2026-12-10",
+    "nodes": [],
+    "edges": []
+  },
+  "vijayawada": {
+    "regionId": "vijayawada",
+    "source": "OpenStreetMap Overpass Extract (trunk/primary/secondary roads)",
+    "extractedAt": "2026-12-10",
+    "nodes": [],
+    "edges": []
+  }
+}

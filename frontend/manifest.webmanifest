@@ -1,0 +1,9 @@
+{
+  "name": "Kavach — All-Hazards Emergency Swarm",
+  "short_name": "Kavach",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#b91c1c",
+  "description": "Offline-first All-Hazards Emergency Response, Place-Intelligence & Supply Chain Logistics Swarm"
+}

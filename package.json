@@ -1,0 +1,30 @@
+{
+  "name": "aegisrelief",
+  "version": "1.0.0",
+  "description": "AI-powered, offline-first All-Hazards Emergency Response, Place-Intelligence & Supply Chain Logistics Swarm",
+  "type": "module",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "^7.10.0",
+    "@google/genai": "^0.14.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "axe-core": "^4.10.2",
+    "jsdom": "^26.0.0",
+    "supertest": "^7.0.0",
+    "vitest": "^3.0.7"
+  }
+}
