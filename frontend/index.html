@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <title>Kavach — Guided Disaster Safety &amp; Safe Route Helper</title>
   <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="stylesheet" href="/styles.css?v=14" />
+  <link rel="stylesheet" href="/styles.css?v=15" />
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -488,6 +488,18 @@
       </div>
 
       <div id="account-forms" class="two-col">
+        <form id="login-form" class="side-panel form-stack">
+          <h2>Log in</h2>
+          <label for="login-identifier">Email or phone number</label>
+          <input id="login-identifier" type="text" required placeholder="you@example.com or 9876543210" />
+
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" required />
+
+          <button type="submit" class="btn-primary-lg">Log in</button>
+          <p id="login-status" class="status-msg" role="status" aria-live="polite"></p>
+        </form>
+
         <form id="register-form" class="side-panel form-stack">
           <h2>Create account</h2>
           <label for="reg-name">Full name (required)</label>
@@ -508,18 +520,6 @@
           </label>
           <button type="submit" class="btn-primary-lg">Create account</button>
           <p id="reg-status" class="status-msg" role="status" aria-live="polite"></p>
-        </form>
-
-        <form id="login-form" class="side-panel form-stack">
-          <h2>Log in</h2>
-          <label for="login-identifier">Email or phone number</label>
-          <input id="login-identifier" type="text" required placeholder="you@example.com or 9876543210" />
-
-          <label for="login-password">Password</label>
-          <input id="login-password" type="password" required />
-
-          <button type="submit" class="btn-primary-lg">Log in</button>
-          <p id="login-status" class="status-msg" role="status" aria-live="polite"></p>
         </form>
       </div>
     </section>
@@ -564,6 +564,6 @@
     <button type="button" id="close-flashlight-btn" class="btn-danger-lg">Close Flashlight</button>
   </div>
 
-  <script type="module" src="/app.js?v=14"></script>
+  <script type="module" src="/app.js?v=15"></script>
 </body>
 </html>

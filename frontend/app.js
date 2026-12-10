@@ -1241,6 +1241,7 @@ function setupEvents() {
     await idbPut('state', { key: 'auth', value: { token: data.token, user: data.user } });
     statusEl.textContent = 'Account created and signed in.';
     renderAccountScreen();
+    navigateTo('start');
   });
 
   document.getElementById('login-form')?.addEventListener('submit', async (e) => {
@@ -1264,6 +1265,7 @@ function setupEvents() {
     await idbPut('state', { key: 'auth', value: { token: data.token, user: data.user } });
     statusEl.textContent = 'Logged in successfully.';
     renderAccountScreen();
+    navigateTo('start');
   });
 
   document.getElementById('logout-btn')?.addEventListener('click', async () => {
@@ -1271,6 +1273,7 @@ function setupEvents() {
     state.authUser = null;
     await idbDelete('state', 'auth');
     renderAccountScreen();
+    navigateTo('account');
   });
 
   window.addEventListener('online', () => {
@@ -1310,7 +1313,12 @@ async function boot() {
   updateConnectionBanner();
   await Promise.all([loadRegionData(), loadStaticKnowledge()]);
 
-  navigateTo(initialHash, false);
+  const isLoggedIn = Boolean(state.authToken && state.authUser);
+  if (!isLoggedIn) {
+    navigateTo('account', false);
+  } else {
+    navigateTo(initialHash === 'account' ? 'start' : initialHash, false);
+  }
 }
 
 boot();
