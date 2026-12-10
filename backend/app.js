@@ -35,13 +35,17 @@ export function createApp(options = {}) {
 
   const allowlist = options.corsOrigins || config.corsOrigins;
   app.use(
-    cors({
-      origin(origin, callback) {
-        if (!origin || allowlist.includes(origin) || allowlist.includes('*')) {
-          return callback(null, true);
-        }
-        return callback(new Error('CORS origin not allowed'));
+    cors((req, callback) => {
+      const origin = req.header('Origin');
+      if (!origin || allowlist.includes(origin) || allowlist.includes('*')) {
+        return callback(null, { origin: true });
       }
+      try {
+        if (new URL(origin).host === req.get('host')) {
+          return callback(null, { origin: true });
+        }
+      } catch {}
+      return callback(new Error('CORS origin not allowed'));
     })
   );
 
